@@ -12,8 +12,11 @@ env:
 
 jobs:
     build:
-        runs-on: ubuntu-lastest
+        runs-on: ubuntu-latest
         strategy:
+            fail-fast: true
+            max-parallel: 3
+            # Tạo các job build tương ứng từng service
             matrix:
                 service: [eureka-service, config-service, api-gateway-service,auth-service, user-service, department-service]
         steps:
