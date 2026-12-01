@@ -38,4 +38,6 @@ jobs:
         runs-on: [self-hosted,edge]
         steps:
             - uses: actions/checkout@v4
+            - run: |
+                ssh deploy@192.168.56.12 "cd ~/app && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=${{github.sha}}/' .env && grep '^IMAGE_TAG=${{github.sha}}$' .env && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml -d"
             
