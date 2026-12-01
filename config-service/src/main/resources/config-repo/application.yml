@@ -12,4 +12,4 @@ eureka:
 app:
   jwt:
     # Khóa bí mật ký/kiểm tra JWT (chuỗi Base64, tối thiểu 32 byte)
-    secret: 6Pr9/U5s61/UL4ntVZRAGHYVzbddUBpj9jdtFUDCmsxszZ+Yb7Hl58/Gt8U18Ewe
+    secret: ${JWT_SECRET}

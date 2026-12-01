@@ -4,9 +4,9 @@ server:
 spring:
   datasource:
     # Khi chạy trực tiếp trên máy (không Docker): MySQL ở localhost:3309
-    url: jdbc:mysql://localhost:3309/auth_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
-    username: auth_user
-    password: auth_pass
+    url: jdbc:mysql://${IP_VM_DB}:${PORT_VM_DB}/${MYSQL_DATABASE}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate      # bảng do file SQL tạo; Hibernate chỉ kiểm tra entity có khớp với bảng không

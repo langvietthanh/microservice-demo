@@ -4,7 +4,7 @@ services:
   eureka-service:
     build: ./eureka-service
     image: eureka-service:1.0
-    container_name: eureka-service
+    container_name: eureka-service` 
     ports:
       - "8761:8761"
     healthcheck:

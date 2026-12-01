@@ -1,0 +1,193 @@
+x-java-env: &java-env
+  SPRING_PROFILES_ACTIVE: docker
+  CONFIG_SERVER_URL: http://config-server:8888
+  JWT_SECRET: ${JWT_SECRET}
+  IP_VM_DB: ${IP_VM_DB}
+  PORT_VM_DB: ${PORT_VM_DB}
+
+services:
+  eureka-service:
+    image: ${DOCKERHUB_USER}/microservice-demo:eureka-service-${IMAGE-TAG}
+    container-name: eureka-service
+    host-name: eureka-service
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop 
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP" ]
+      interval: 10s # 10s chạy lại test một lần
+      timeout: 5s # test một lần quá 5s là fail
+      retries: 20 # test fail 20 lần liên tiếp thì sẽ coi container là Unhealthy 
+      start_period: 30s # Thời gian khởi động, test fail thì không tính vào retries
+    networks: app-net
+  config-service:
+    image: ${DOCKERHUB_USER}/microservice-demo:config-service-${IMAGE-TAG}
+    container-name: config-service
+    host-name: config-service
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      eureka-service:
+        conditions: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    environment:
+      EUREKA_URL: http://eureka-service:8761/eureka/
+    networks: app-net
+  api-gateway-service:
+    image: ${DOCKERHUB_USER}/microservice-demo:api-gateway-service-${IMAGE-TAG}
+    container-name: api-gateway-service
+    host-name: api-gateway-service
+    ports: "8080:8080"
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      auth-service:
+        conditions: service_healthy
+      user-service-1:
+        conditions: service_healthy
+      user-service-2:
+        conditions: service_healthy
+      department-service:
+        conditions: service_healthy
+      config-service:
+        conditions: service_healthy
+    environment: *java-env
+    networks: app-net
+  auth-service:
+    image: ${DOCKERHUB_USER}/microservice-demo:auth-service-${IMAGE-TAG}
+    container-name: auth-service
+    host-name: auth-service
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      mysql-auth:
+        conditions: service_healthy
+      config-service:
+        conditions: service_healthy
+    environment:
+      - *java-env
+      - JWT_ACCESS_MINUTES: 15
+      - JWT_REFRESH_DAYS: 7
+      - TZ: Asia/Ho_Chi_Minh
+      - MYSQL_DATABASE: ${AUTH_DB}
+      - MYSQL_USER: ${AUTH_DB_USER}
+      - MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
+    networks: app-net
+  user-service-1:
+    image: ${DOCKERHUB_USER}/microservice-demo:user-service-${IMAGE-TAG}
+    container-name: user-service-1
+    host-name: user-service-1
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      mysql-user:
+        conditions: service_healthy
+    environment:
+      - *java-env
+      - MYSQL_DATABASE: ${USER_DB}
+      - MYSQL_USER: ${USER_DB_USER}
+      - MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+    networks: app-net
+  user-service-2:
+    image: ${DOCKERHUB_USER}/microservice-demo:user-service-${IMAGE-TAG}
+    container-name: user-service-2
+    host-name: user-service-2
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      mysql-user:
+        conditions: service_healthy
+    environment:
+      - *java-env
+      - MYSQL_DATABASE: ${USER_DB}
+      - MYSQL_USER: ${USER_DB_USER}
+      - MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+    networks: app-net
+  department-service:
+    image: ${DOCKERHUB_USER}/microservice-demo:department-service-${IMAGE-TAG}
+    container-name: department-service
+    host-name: department-service
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    depends-on:
+      mysql-department:
+        conditions: service_healthy
+    environment:
+      - *java-env
+      - MYSQL_DATABASE: ${DEPARTMENT_DB}
+      - MYSQL_USER: ${DEPARTMENT_DB_USER}
+      - MYSQL_PASSWORD: ${DEPARTMENT_DB_PASSWORD}
+    networks: app-net
+
+  mysql-auth:
+    image: mysql:8.0
+    container-name: mysql-auth
+    host-nam: mysql-auth
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -p$$MYSQL_ROOT_PASSWORD --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: auth_db
+      MYSQL_USER: user_db_auth
+      MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks: app-net
+    volumes:
+      - mysql_auth_data:/var/lib/mysql # giữ dữ liệu khi container bị xóa
+      - ./db-init/auth-db:/docker-entrypoint-initdb.d:ro # 01_schema.sql, 02_data.sql tự chạy ở lần đầu
+  mysql-user:
+    image: mysql:8.0
+    container-name: mysql-user
+    host-name: mysql-user
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -p$$MYSQL_ROOT_PASSWORD --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: user_db
+      MYSQL_USER: user_db_user
+      MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks: app-net
+    volumes:
+      - mysql_user_data:/var/lib/mysql
+      - ./db-init/department-db/init.sql:/docker-entrypoint-initdb.d/init.sql
+  mysql-department:
+    image: mysql:8.0
+    container-name: mysql-department
+    host-name: mysql-department
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -p$$MYSQL_ROOT_PASSWORD --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: department_db
+      MYSQL_USER: user_db_department
+      MYSQL_PASSWORD: ${DEPARTMENT_DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks: app-net
+    volumes:
+      - mysql_department_data:/var/lib/mysql
+      - ./db-init/department-db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+networks:
+  app-net:
+    name: app-net
+
+volumes:
+  mysql_auth_data:
+  mysql_user_data:
+  mysql_department_data:
