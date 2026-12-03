@@ -40,4 +40,21 @@ jobs:
             - uses: actions/checkout@v4
             - run: |
                 ssh deploy@192.168.56.12 "cd ~/app && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=${{github.sha}}/' .env && grep '^IMAGE_TAG=${{github.sha}}$' .env && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d"
-            
+            - name: Smoke test
+              env:
+                SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+              run: |
+                BODY="{\"username\":\"admin\",\"password\":\"$SMOKE_PASSWORD\"}"
+                for i in $(seq 1 20); do
+                    if curl --fail -s -o /dev/null --max-time 5 \
+                        -X POST http://192.168.56.12:8080/api/auth/login \
+                        -H 'Content-Type: application/json' \
+                        -d "$BODY"; then
+                    echo "OK ở lần thử $i"
+                    exit 0
+                    fi
+                    echo "Lần $i chưa được, chờ 10 giây..."
+                    sleep 10
+                done
+                echo "Smoke test thất bại sau 20 lần"
+                exit 1
