@@ -1,0 +1,56 @@
+x-db-properties: &db-properties
+  healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+
+services:
+  mysql-user:
+    image: mysql:8.0
+    container_name: mysql-user
+    environment: 
+      MYSQL_DATABASE: ${USER_DB}
+      MYSQL_USER: ${USER_DB_USER}
+      MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+    <<: *db-properties
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_user_data:/var/lib/mysql
+      - ./db-init/user-db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  mysql-department:
+    image: mysql:8.0
+    container_name: mysql-department
+    environment:
+      MYSQL_DATABASE: ${DEPARTMENT_DB}
+      MYSQL_USER: ${DEPARTMENT_DB_USER}
+      MYSQL_PASSWORD: ${DEPARTMENT_DB_PASSWORD}
+    <<: *db-properties
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_department_data:/var/lib/mysql
+      - ./db-init/department-db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  mysql-auth:
+    image: mysql:8.0
+    container_name: mysql-auth
+    environment:
+      MYSQL_DATABASE: ${AUTH_DB}
+      MYSQL_USER: ${AUTH_DB_USER}
+      MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    # Dùng utf8mb4 để lưu được tiếng Việt có dấu
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    <<: *db-properties
+    volumes:
+      - mysql_auth_data:/var/lib/mysql # giữ dữ liệu khi container bị xóa
+      - ./db-init/auth-db:/docker-entrypoint-initdb.d:ro # 01_schema.sql, 02_data.sql tự chạy ở lần đầu
+volumes:
+  mysql_user_data:
+  mysql_department_data:
+  mysql_auth_data: 

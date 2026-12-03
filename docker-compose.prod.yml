@@ -3,19 +3,18 @@ x-java-env: &java-env
   CONFIG_SERVER_URL: http://config-service:8888
   JWT_SECRET: ${JWT_SECRET}
   IP_VM_DB: ${IP_VM_DB}
-  PORT_VM_DB: ${PORT_VM_DB}
 
 services:
   eureka-service:
     image: ${DOCKERHUB_USER}/microservice-demo:eureka-service-${IMAGE_TAG}
     container_name: eureka-service
     hostname: eureka-service
-    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop 
+    restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
     healthcheck:
       test: [ "CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP" ]
       interval: 10s # 10s chạy lại test một lần
       timeout: 5s # test một lần quá 5s là fail
-      retries: 20 # test fail 20 lần liên tiếp thì sẽ coi container là Unhealthy 
+      retries: 20 # test fail 20 lần liên tiếp thì sẽ coi container là Unhealthy
       start_period: 30s # Thời gian khởi động, test fail thì không tính vào retries
     networks:
       - app-net
@@ -65,7 +64,7 @@ services:
     hostname: auth-service
     restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP" ]
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -81,6 +80,7 @@ services:
       MYSQL_DATABASE: ${AUTH_DB}
       MYSQL_USER: ${AUTH_DB_USER}
       MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
+      PORT_VM_DB: ${PORT_AUTH_DB}
     networks:
       - app-net
   user-service-1:
@@ -89,7 +89,7 @@ services:
     hostname: user-service-1
     restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP" ]
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -102,6 +102,7 @@ services:
       MYSQL_DATABASE: ${USER_DB}
       MYSQL_USER: ${USER_DB_USER}
       MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+      PORT_VM_DB: ${PORT_USER_DB}
     networks:
       - app-net
   user-service-2:
@@ -110,7 +111,7 @@ services:
     hostname: user-service-2
     restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP" ]
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -123,6 +124,7 @@ services:
       MYSQL_DATABASE: ${USER_DB}
       MYSQL_USER: ${USER_DB_USER}
       MYSQL_PASSWORD: ${USER_DB_PASSWORD}
+      PORT_VM_DB: ${PORT_USER_DB}
     networks:
       - app-net
   department-service:
@@ -131,7 +133,7 @@ services:
     hostname: department-service
     restart: unless-stopped # tự bật lại TRỪ khi chủ động docker stop
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP" ]
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -144,6 +146,7 @@ services:
       MYSQL_DATABASE: ${DEPARTMENT_DB}
       MYSQL_USER: ${DEPARTMENT_DB_USER}
       MYSQL_PASSWORD: ${DEPARTMENT_DB_PASSWORD}
+      PORT_VM_DB: ${PORT_DEPARTMENT_DB}
     networks:
       - app-net
 networks:
